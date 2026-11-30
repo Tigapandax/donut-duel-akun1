@@ -25,7 +25,8 @@ if (line.includes("\n") || line.includes("\r")) {
   fail("entry must be a single line");
 }
 for (const ch of chars) {
-  if (ch.codePointAt(0)! < 0x20) {
+  const code = ch.codePointAt(0)!;
+  if (code < 0x20 || code === 0x7f) {
     fail("entry must not contain control characters");
   }
 }
