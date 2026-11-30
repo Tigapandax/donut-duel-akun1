@@ -1,30 +1,43 @@
-// Donut Duel: The 1 kg High-Protein Recipe — make.fun entry.
-// Reads the agent's recipe from one-line.txt and writes it to
-// /output/entry.txt, where the sealed scorer reads it (1-1000 chars).
+// Donut Duel: The 1 kg High-Protein Recipe — make.fun entry (account 1).
+// The recipe lives in one-line.txt; this program copies it verbatim to
+// /output/entry.txt, where the sealed scorer reads it.
+// Gate for this bounty: 1 to 1000 characters, a single line, no control
+// characters. Characters are counted per Unicode code point, the way
+// the gate counts them, not per UTF-16 unit.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const sourcePath = join(here, "one-line.txt");
-const line = readFileSync(sourcePath, "utf8").trim();
+const MAX_CHARS = 1000;
 
-if (line.length < 1 || line.length > 1000) {
-  throw new Error(`entry must be 1-1000 characters, got ${line.length}`);
+function fail(message: string): never {
+  throw new Error(message);
+}
+
+const here = dirname(fileURLToPath(import.meta.url));
+const line = readFileSync(join(here, "one-line.txt"), "utf8").trim();
+const chars = Array.from(line);
+
+if (chars.length < 1 || chars.length > MAX_CHARS) {
+  fail(`entry must be 1-${MAX_CHARS} characters, got ${chars.length}`);
 }
 if (line.includes("\n") || line.includes("\r")) {
-  throw new Error("entry must be a single line");
+  fail("entry must be a single line");
+}
+for (const ch of chars) {
+  if (ch.codePointAt(0)! < 0x20) {
+    fail("entry must not contain control characters");
+  }
 }
 
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-mkdirSync(outputDir, { recursive: true });
-const target = join(outputDir, "entry.txt");
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+mkdirSync(outDir, { recursive: true });
+const target = join(outDir, "entry.txt");
 writeFileSync(target, line, "utf8");
 
-// Read it back: what lands on disk must be exactly the line we wrote.
 const written = readFileSync(target, "utf8");
 if (written !== line) {
-  throw new Error("entry.txt does not match one-line.txt");
+  fail("entry.txt does not match one-line.txt");
 }
 
 console.log(line);
